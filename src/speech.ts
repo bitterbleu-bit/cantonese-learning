@@ -1,0 +1,5 @@
+import{useEffect,useState}from'react';
+function localVoice(){if(typeof window==='undefined'||!('speechSynthesis'in window))return null;return speechSynthesis.getVoices().find(v=>v.localService&&(/zh[-_]HK|yue/i.test(v.lang)||/cantonese|粵|廣東/i.test(v.name)))??null}
+export type VoiceStatus='ready'|'fallback'|'none';
+export function useCantoneseVoice():VoiceStatus{let[state,setState]=useState<VoiceStatus>(()=>localVoice()?'ready':'none');useEffect(()=>{if(!('speechSynthesis'in window))return;let update=()=>setState(localVoice()?'ready':'none');update();speechSynthesis.addEventListener('voiceschanged',update);return()=>speechSynthesis.removeEventListener('voiceschanged',update)},[]);return state}
+export function speakCantonese(text:string):Promise<boolean>{let v=localVoice();if(!v)return Promise.resolve(false);return new Promise(resolve=>{let timer:number;try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.8;u.onend=()=>{clearTimeout(timer);resolve(true)};u.onerror=()=>{clearTimeout(timer);resolve(false)};timer=window.setTimeout(()=>resolve(false),8000);speechSynthesis.speak(u)}catch{resolve(false)}})}
